@@ -720,7 +720,7 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
     {
       id: 'zoning-fill',
       source: 'zoning',
-      'source-layer': 'basedistricts',
+      'source-layer': 'zoning_basedistricts',
       type: 'fill',
       paint: {
         'fill-color': zoningColorByCode,
@@ -730,7 +730,7 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
     {
       id: 'zoning-outline',
       source: 'zoning',
-      'source-layer': 'basedistricts',
+      'source-layer': 'zoning_basedistricts',
       type: 'line',
       minzoom: 15,
       paint: {
@@ -756,7 +756,7 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
       // thin dark line along the zoning district boundaries, above the parcels
       id: 'zoning-outline-dark',
       source: 'zoning',
-      'source-layer': 'basedistricts',
+      'source-layer': 'zoning_basedistricts',
       type: 'line',
       minzoom: 15,
       paint: {
@@ -830,7 +830,7 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
     {
       id: 'zoning-label',
       source: 'zoning',
-      'source-layer': 'basedistricts',
+      'source-layer': 'zoning_basedistricts',
       type: 'symbol',
       minzoom: 15,
       layout: {
@@ -1574,7 +1574,7 @@ const $config = {
     zoning: {
       id: 'zoning-fill',
       source: 'zoning',
-      'source-layer': 'basedistricts',
+      'source-layer': 'zoning_basedistricts',
       type: 'fill',
     },
     addressMarker: {
