@@ -34,6 +34,7 @@ const LiStore = useLiStore();
 import { useVotingStore } from '@/stores/VotingStore.js'
 const VotingStore = useVotingStore();
 import { API_SOURCES } from '@/config/apiSources.js';
+import { GATEWAY_CLIENT_ID } from '@/util/gateway.js';
 import { useNearbyActivityStore } from '@/stores/NearbyActivityStore';
 const NearbyActivityStore = useNearbyActivityStore();
 import { useCityServicesStore } from '@/stores/CityServicesStore';
@@ -634,6 +635,13 @@ const setImagery = async (newImagery) => {
   }
 }
 
+// Returns the gateway tile URL for a registry map sheet. Only the dev server adds
+// client_id: the gateway can't identify localhost, but injects the id for deployed origins
+const regmapTileUrl = (regmap) => {
+  const url = `https://api-prod.phila.gov/city_basemap_tiles/v1/regmaps/g${regmap.toLowerCase().trim()}/{z}/{x}/{y}.png`;
+  return GATEWAY_CLIENT_ID ? `${url}?client_id=${GATEWAY_CLIENT_ID}` : url;
+};
+
 // for Deeds topic, watch selectedRegmap for adding and changing regmap layer
 const selectedRegmap = computed(() => { return MapStore.selectedRegmap; });
 watch(
@@ -652,7 +660,7 @@ watch(
         map.removeSource('regmap');
       }
       if (import.meta.env.VITE_DEBUG == 'true') console.log('add newRegmap:', newRegmap);
-      const tiles = `https://ags-regmaps.phila.gov/arcgis/rest/services/RegMaps/MapServer/export?dpi=96&layerDefs=0:NAME='g${newRegmap.toLowerCase().trim()}.tif'&transparent=true&format=png24&bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=700,700&f=image&layers=show%3A0`;
+      const tiles = regmapTileUrl(newRegmap);
       $config.dorDrawnMapStyle.sources.regmap = {
         type: 'raster',
         tiles: [tiles],
@@ -669,7 +677,7 @@ watch(
     } else {
       map.removeLayer('regmap');
       map.removeSource('regmap');
-      const tiles = `https://ags-regmaps.phila.gov/arcgis/rest/services/RegMaps/MapServer/export?dpi=96&layerDefs=0:NAME='g${newRegmap.toLowerCase().trim()}.tif'&transparent=true&format=png24&bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=700,700&f=image&layers=show%3A0`;
+      const tiles = regmapTileUrl(newRegmap);
       $config.dorDrawnMapStyle.sources.regmap = {
         type: 'raster',
         tiles: [tiles],
