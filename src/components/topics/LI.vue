@@ -123,14 +123,15 @@ const permitsUnfilteredTotal = computed(() => permitsRemote.value
   : (LiStore.liPermits.rows ? LiStore.liPermits.rows.length : 0));
 const permitsSearchEnabled = computed(() => permitsSearchThreshold(permitsUnfilteredTotal.value));
 
-// ZONING DOCS
-const liZoningDocsCompareFn = (a, b) => new Date(b.scan_date || a.issue_date) - new Date(a.scan_date || a.issue_date);
-const liAisZoningDocs = computed(() => LiStore.liAisZoningDocs.rows);
-const liEclipseZoningDocs = computed(() => LiStore.liEclipseZoningDocs.rows);
-const liAllZoningDocs = computed(() => {
-  if (!liAisZoningDocs.value || !liEclipseZoningDocs.value) return [];
-  return liAisZoningDocs.value.concat(liEclipseZoningDocs.value).sort(liZoningDocsCompareFn);
+// PERMIT DOCUMENTS - newest first; rows with no date sort last
+const permitDocumentsCompareFn = (a, b) => new Date(b.sort_date || 0) - new Date(a.sort_date || 0);
+const liEclipsePermitDocuments = computed(() => LiStore.liEclipsePermitDocuments.rows);
+const liPermitDocs = computed(() => LiStore.liPermitDocs.rows);
+const liAllPermitDocuments = computed(() => {
+  if (!liEclipsePermitDocuments.value || !liPermitDocs.value) return [];
+  return liEclipsePermitDocuments.value.concat(liPermitDocs.value).sort(permitDocumentsCompareFn);
 });
+const loadingPermitDocuments = computed(() => LiStore.loadingLiEclipsePermitDocuments || LiStore.loadingLiPermitDocs);
 
 // INSPECTIONS
 const inspectionsCompareFn = (a, b) => new Date(b.investigationcompleted) - new Date(a.investigationcompleted);
@@ -304,7 +305,7 @@ const permitsTableData = computed(() => {
   }
 });
 
-const zoningDocsTableData = computed(() => {
+const permitDocumentsTableData = computed(() => {
   return {
     columns: [
       {
@@ -317,6 +318,15 @@ const zoningDocsTableData = computed(() => {
       {
         label: 'Permit Number',
         field: 'permit_number',
+        html: true,
+      },
+      {
+        label: 'Document Type',
+        field: 'doc_type',
+      },
+      {
+        label: 'Permit Status',
+        field: 'permit_status',
       },
       {
         label: '# Pages',
@@ -328,7 +338,7 @@ const zoningDocsTableData = computed(() => {
         html: true,
       }
     ],
-    rows: liAllZoningDocs.value || [],
+    rows: liAllPermitDocuments.value || [],
   }
 });
 
@@ -618,40 +628,37 @@ const liAppealsTableData = computed(() => {
       >See all permits at L&I Property History <font-awesome-icon icon="fa-solid fa-external-link" /></a>
     </div>
 
-    <!-- liAisZoningDocs and liEclipseZoningDocs Table-->
+    <!-- liEclipsePermitDocuments and liPermitDocs Table-->
     <div class="data-section">
       <h2 class="subtitle mb-3 is-5 table-title">
-        Zoning Permit Documents
+        Permit Documents
         <font-awesome-icon
-          v-if="LiStore.loadingLiAisZoningDocs || LiStore.loadingLiEclipseZoningDocs"
+          v-if="loadingPermitDocuments"
           icon="fa-solid fa-spinner"
           spin
         />
-        <span v-else>({{ zoningDocsTableData.rows.length }})</span>
+        <span v-else>({{ permitDocumentsTableData.rows.length }})</span>
       </h2>
-      <p class="title-addition">
-        formerly "Zoning Archive"
-      </p>
       <div
-        v-if="zoningDocsTableData.rows"
+        v-if="permitDocumentsTableData.rows"
         class="horizontal-table"
       >
         <vue-good-table
-          id="zoning-permit-docs"
-          :columns="zoningDocsTableData.columns"
-          :rows="zoningDocsTableData.rows"
+          id="permit-documents"
+          :columns="permitDocumentsTableData.columns"
+          :rows="permitDocumentsTableData.rows"
           style-class="table"
-          :pagination-options="paginationOptions(zoningDocsTableData.rows.length)"
+          :pagination-options="paginationOptions(permitDocumentsTableData.rows.length)"
         >
           <template #emptystate>
-            <div v-if="LiStore.loadingLiAisZoningDocs || LiStore.loadingLiEclipseZoningDocs">
-              Loading zoning permit documents... <font-awesome-icon
+            <div v-if="loadingPermitDocuments">
+              Loading permit documents... <font-awesome-icon
                 icon="fa-solid fa-spinner"
                 spin
               />
             </div>
             <div v-else>
-              No zoning permit documents found
+              No permit documents found
             </div>
           </template>
           <template #pagination-top="props">

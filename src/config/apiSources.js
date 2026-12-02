@@ -21,8 +21,11 @@ const DATABRIDGE_SOURCES = {
   permits: 'databridge',
   inspections: 'databridge',
   businessLicenses: 'databridge',
-  // the two zoning-documents queries (ais_zoning_documents, li_zoning_docs)
-  aisZoningDocs: 'databridge',
+  // the Permit Documents queries (permit_documents, permit_docs, and li_zoning_docs for
+  // the eCLIPSE zoning permit numbers). permit_documents and permit_docs are not on direct
+  // carto, so their fallback fails and those rows don't show
+  eclipsePermitDocuments: 'databridge',
+  permitDocs: 'databridge',
   eclipseZoningDocs: 'databridge',
   // (zoningAppeals lives in the ZoningStore section below)
 

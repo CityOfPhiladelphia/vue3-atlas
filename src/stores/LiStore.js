@@ -5,7 +5,7 @@ import { fetchTableGeoJSON, fetchDatabridgeRows, fetchRowsWithFallback, fetchTab
 import { buildSearchWhere, buildOrderBy, buildCountSql, buildPageSql, REMOTE_THRESHOLD, REMOTE_SERVER_PAGE } from '@/util/remoteTable.js';
 
 import useTransforms from '@/composables/useTransforms';
-const { date } = useTransforms();
+const { date, titleCase } = useTransforms();
 
 // vue-good-table column field -> SQL column for server-side sorting
 const PERMITS_SORT_COLUMNS = {
@@ -39,6 +39,56 @@ const appealCalendarCell = (item) => {
   return "<a target='_blank' href='https://li.phila.gov/appeals-calendar/appeal?from=2-7-2000&to=4-7-2050&region=all&Id="+item.appealnumber+"'>"+date(item.scheduleddate, 'MM/dd/yyyy')+" <i class='fa fa-external-link'></i></a>";
 };
 
+// Returns the values of an AIS pipe-delimited field ('a|b|c'); empty for null or ''
+const pipeList = (value) => (value ? value.split('|') : []);
+
+// Returns the values as the quoted body of a SQL IN list
+const sqlList = (values) => values.map((value) => `'${String(value).replace(/'/g, "''")}'`).join(', ');
+
+// permit_documents type names -> the labels L&I asked for
+const ECLIPSE_DOCUMENT_TYPE_LABELS = {
+  Variance: 'Variance Granted',
+  Denial: 'Permit Denial',
+};
+
+// eCLIPSE permit numbers look like CP-2020-004403; legacy ones are bare digits
+const ECLIPSE_PERMIT_NUMBER = /^[A-Z]{2}-\d{4}-\d+$/;
+
+// Returns the Permit Number cell: eCLIPSE permits link to their L&I Property History page,
+// legacy permit numbers are plain text
+const permitNumberCell = (permitNumber, address) => {
+  if (!permitNumber || permitNumber === 'N/A') return 'N/A';
+  if (!ECLIPSE_PERMIT_NUMBER.test(permitNumber)) return permitNumber;
+  return `<a target='_blank' href='https://li.phila.gov/Property-History/search/Permit-Detail?address="${encodeURIComponent(address)}"&Id=${permitNumber}'>${permitNumber} <i class='fa fa-external-link'></i></a>`;
+};
+
+// Returns a Permit Documents table row; both document tables are reshaped to it
+const permitDocumentRow = (doc, address) => ({
+  sort_date: doc.date,
+  doc_date: doc.date ? date(doc.date) : 'N/A',
+  permit_number: permitNumberCell(doc.permitNumber, address),
+  doc_type: doc.docType,
+  permit_status: doc.status ? titleCase(doc.status) : 'N/A',
+  pages: doc.pages || 'N/A',
+  link: `<a target='_blank' href='${doc.url}'>${doc.docId} <i class='fa fa-external-link'></i></a>`,
+});
+
+// Returns the permit numbers of the eCLIPSE zoning permits at these eCLIPSE location ids
+// (li_zoning_docs); empty when there are none or the request fails
+const fetchEclipseZoningPermitNumbers = async (locationIds) => {
+  if (!locationIds.length) return [];
+  try {
+    const data = await fetchTableWithFallback('eclipseZoningDocs', {
+      table: 'li_zoning_docs',
+      fields: 'permit_number',
+      where: `address_objectid IN (${sqlList(locationIds)})`,
+    });
+    return data ? data.rows.map((row) => row.permit_number).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+};
+
 export const useLiStore = defineStore('LiStore', {
   state: () => {
     return {
@@ -66,10 +116,10 @@ export const useLiStore = defineStore('LiStore', {
       liLicensesSearch: '',
       liLicensesSort: null,
       liLicensesBaseSql: null,
-      liAisZoningDocs: {},
-      loadingLiAisZoningDocs: false,
-      liEclipseZoningDocs: {},
-      loadingLiEclipseZoningDocs: false,
+      liEclipsePermitDocuments: {},
+      loadingLiEclipsePermitDocuments: false,
+      liPermitDocs: {},
+      loadingLiPermitDocs: false,
       liInspections: {},
       loadingLiInspections: true,
       liViolations: {},
@@ -88,8 +138,8 @@ export const useLiStore = defineStore('LiStore', {
       this.fillLiBuildingCertSummary();
       this.fillLiBuildingCerts();
       this.fillLiInspections();
-      this.fillLiAisZoningDocs();
-      this.fillLiEclipseZoningDocs();
+      this.fillLiEclipsePermitDocuments();
+      this.fillLiPermitDocs();
       this.fillLiPermits();
       this.fillLiViolations();
       this.fillLiBusinessLicenses();
@@ -118,10 +168,10 @@ export const useLiStore = defineStore('LiStore', {
       this.liLicensesSearch = '';
       this.liLicensesSort = null;
       this.liLicensesBaseSql = null;
-      this.liAisZoningDocs = {};
-      this.loadingLiAisZoningDocs = true;
-      this.liEclipseZoningDocs = {};
-      this.loadingLiEclipseZoningDocs = true;
+      this.liEclipsePermitDocuments = {};
+      this.loadingLiEclipsePermitDocuments = true;
+      this.liPermitDocs = {};
+      this.loadingLiPermitDocs = true;
       this.liInspections = {};
       this.loadingLiInspections = true;
       this.liViolations = {};
@@ -477,107 +527,96 @@ export const useLiStore = defineStore('LiStore', {
       this.liPermitsPages = {};
       await this.fetchPermitsServerPage(0);
     },
-    addDataToZoningDocs(data) {
-      data.rows.forEach((item) => {
-        if (item.issue_date) {
-          item.doc_date = date(item.issue_date);
-        } else if (item.scan_date) {
-          item.doc_date = date(item.scan_date);
-        } else {
-          item.doc_date = 'N/A';
-        }
-
-        let appId;
-        if (item.app_id) {
-          appId = item.app_id;
-          if (appId.length < 3) {
-            appId = '0' + appId;
-          }
-        }
-        let docId, url;
-        if (item.doc_id) {
-          docId = item.doc_id;
-          url = '//s3.amazonaws.com/lni-zoning-pdfs/';
-        } else if (item.permit_number ) {
-          docId = item.permit_number ;
-          url = 'http://s3.amazonaws.com/eclipse-docs-pdfs/zoning/';
-        }
-        item.link = '<a target="_blank" href="' //s3.amazonaws.com/lni-zoning-pdfs/'
-                + url
-                + docId
-                + '.pdf">'
-                + docId
-                + ' <i class="fa fa-external-link"></i>'
-                + '</a>';
-
-
-        if (item.num_pages) {
-          item.pages = item.num_pages;
-        } else if (item.pages_scanned) {
-          item.pages = item.page_scanned;
-        } else {
-          item.pages = 'N/A';
-        }
-      });
-      return data;
-    },
-    async fillLiAisZoningDocs() {
+    // eCLIPSE certificates of occupancy, denials and variances (permit_documents), matched
+    // by the AIS eclipse_location_id
+    async fillLiEclipsePermitDocuments() {
       try {
         const GeocodeStore = useGeocodeStore();
-        const feature = GeocodeStore.aisData.features[0];
-        const docIds = feature.properties.zoning_document_ids || [];
-        if (!docIds.length) {
-          this.liAisZoningDocs = { rows: [] };
-          this.loadingLiAisZoningDocs = false;
+        const properties = GeocodeStore.aisData.features[0].properties;
+        const locationIds = pipeList(properties.eclipse_location_id);
+        if (!locationIds.length) {
+          this.liEclipsePermitDocuments = { rows: [] };
+          this.loadingLiEclipsePermitDocuments = false;
           return;
         }
-        const data = await fetchTableWithFallback('aisZoningDocs', {
-          table: 'ais_zoning_documents',
-          where: `doc_id IN (${docIds.map((id) => `'${id}'`).join(', ')})`,
+        const data = await fetchTableWithFallback('eclipsePermitDocuments', {
+          table: 'permit_documents',
+          where: `addressobjectid IN (${sqlList(locationIds)})`,
         });
         if (data) {
-          let addedData = this.addDataToZoningDocs(data);
-          this.liAisZoningDocs = addedData;
-          this.loadingLiAisZoningDocs = false;
+          this.liEclipsePermitDocuments = { rows: data.rows.map((item) => permitDocumentRow({
+            date: item.documentdate,
+            permitNumber: item.permitnumber,
+            docType: ECLIPSE_DOCUMENT_TYPE_LABELS[item.documenttype] || item.documenttype,
+            status: item.permitstatus,
+            pages: null,
+            docId: item.permitnumber,
+            url: item.documentlink,
+          }, properties.street_address)) };
+          this.loadingLiEclipsePermitDocuments = false;
         } else {
-          this.loadingLiAisZoningDocs = false;
-          if (import.meta.env.VITE_DEBUG == 'true') console.warn('aisZoningDocs - await resolved but HTTP status was not successful')
+          this.loadingLiEclipsePermitDocuments = false;
+          if (import.meta.env.VITE_DEBUG == 'true') console.warn('eclipsePermitDocuments - await resolved but HTTP status was not successful')
         }
       } catch {
-        this.loadingLiAisZoningDocs = false;
-        if (import.meta.env.VITE_DEBUG == 'true') console.error('aisZoningDocs - await never resolved, failed to fetch address data')
+        this.loadingLiEclipsePermitDocuments = false;
+        if (import.meta.env.VITE_DEBUG == 'true') console.error('eclipsePermitDocuments - await never resolved, failed to fetch address data')
       }
     },
-    async fillLiEclipseZoningDocs() {
+    // the zoning archive, legacy certificates of (use and) occupancy, and eCLIPSE zoning
+    // permit documents (permit_docs). Each kind is matched by its own AIS key; the eCLIPSE
+    // zoning docs have no address key in permit_docs, so their permit numbers come from li_zoning_docs
+    async fillLiPermitDocs() {
       try {
         const GeocodeStore = useGeocodeStore();
-        const feature = GeocodeStore.aisData.features[0];
-        let where = null;
-        if (feature.properties.eclipse_location_id === null || feature.properties.eclipse_location_id === '') {
-          where = 'address_objectid in (' + null + ')';
-        } else {
-          const eclipseLocId = feature.properties.eclipse_location_id.split('|');
-          let str = "'";
-          let i;
-          for (i = 0; i < eclipseLocId.length; i++) {
-            str += eclipseLocId[i];
-            str += "', '";
-          }
-          str = str.slice(0, str.length - 3);
-          where = `address_objectid in (${ str })`;
+        const properties = GeocodeStore.aisData.features[0].properties;
+        const zoningDocIds = properties.zoning_document_ids || [];
+        const zoningPermitNumbers = await fetchEclipseZoningPermitNumbers(pipeList(properties.eclipse_location_id));
+        const coPermitNumbers = pipeList(properties.legacy_certificate_of_occupancy_permit_nums);
+        const cuoPermitNumbers = pipeList(properties.legacy_certificate_of_use_and_occupancy_permit_nums);
+
+        // the legacy CO and CUO series reuse doc_id numbers, so certificates match on doc_type + permit_number
+        const matches = [];
+        if (zoningDocIds.length) {
+          matches.push(`doc_id IN (${sqlList(zoningDocIds)})`);
         }
-        const data = await fetchTableWithFallback('eclipseZoningDocs', { table: 'li_zoning_docs', where });
+        if (zoningPermitNumbers.length) {
+          matches.push(`(doc_type = 'Zoning Permit Document' AND permit_number IN (${sqlList(zoningPermitNumbers)}))`);
+        }
+        if (coPermitNumbers.length) {
+          matches.push(`(doc_type = 'Certificate of Occupancy' AND permit_number IN (${sqlList(coPermitNumbers)}))`);
+        }
+        if (cuoPermitNumbers.length) {
+          matches.push(`(doc_type = 'Certificate of Use and Occupancy' AND permit_number IN (${sqlList(cuoPermitNumbers)}))`);
+        }
+        if (!matches.length) {
+          this.liPermitDocs = { rows: [] };
+          this.loadingLiPermitDocs = false;
+          return;
+        }
+
+        const data = await fetchTableWithFallback('permitDocs', {
+          table: 'permit_docs',
+          where: matches.join(' OR '),
+        });
         if (data) {
-          let addedData = this.addDataToZoningDocs(data);
-          this.liEclipseZoningDocs = addedData;
-          this.loadingLiEclipseZoningDocs = false;
+          this.liPermitDocs = { rows: data.rows.map((item) => permitDocumentRow({
+            date: item.date,
+            permitNumber: item.permit_number,
+            docType: item.doc_type,
+            status: item.permit_status,
+            pages: item.num_pages,
+            docId: item.doc_id,
+            url: item.doc_url,
+          }, properties.street_address)) };
+          this.loadingLiPermitDocs = false;
         } else {
-          this.loadingLiEclipseZoningDocs = false;
-          if (import.meta.env.VITE_DEBUG == 'true') console.warn('eclipseZoningDocs - await resolved but HTTP status was not successful')
+          this.loadingLiPermitDocs = false;
+          if (import.meta.env.VITE_DEBUG == 'true') console.warn('permitDocs - await resolved but HTTP status was not successful')
         }
       } catch {
-        this.loadingLiEclipseZoningDocs = false;
-        if (import.meta.env.VITE_DEBUG == 'true') console.error('eclipseZoningDocs - await never resolved, failed to fetch address data')
+        this.loadingLiPermitDocs = false;
+        if (import.meta.env.VITE_DEBUG == 'true') console.error('permitDocs - await never resolved, failed to fetch address data')
       }
     },
 
