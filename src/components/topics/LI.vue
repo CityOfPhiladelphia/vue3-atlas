@@ -333,7 +333,7 @@ const permitDocumentsTableData = computed(() => {
         field: 'pages',
       },
       {
-        label: 'ID',
+        label: 'View document',
         field: 'link',
         html: true,
       }
