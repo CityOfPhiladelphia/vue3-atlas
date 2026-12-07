@@ -6,11 +6,12 @@ if (import.meta.env.VITE_DEBUG == 'true') console.log('Map.vue $config:', $confi
 import { ref, onMounted, watch, watchEffect, computed } from 'vue';
 
 // PACKAGE IMPORTS
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-// this was recommended by a comment in https://github.com/mapbox/mapbox-gl-js/issues/9114
-// the official mapbox-gl-draw was blocking map clicks
-import '@/assets/mapbox-gl-draw.min.js'
+// maplibre looks for its worker file next to its own file, which no longer exists once Vite bundles it,
+// so the worker is built as its own file and its URL is handed to maplibre
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 import '@/assets/maplibre-gl-draw.css';
 import destination from '@turf/destination';
 import { point, polygon, feature, featureCollection } from '@turf/helpers';
@@ -33,6 +34,7 @@ const LiStore = useLiStore();
 import { useVotingStore } from '@/stores/VotingStore.js'
 const VotingStore = useVotingStore();
 import { API_SOURCES } from '@/config/apiSources.js';
+import { GATEWAY_CLIENT_ID } from '@/util/gateway.js';
 import { useNearbyActivityStore } from '@/stores/NearbyActivityStore';
 const NearbyActivityStore = useNearbyActivityStore();
 import { useCityServicesStore } from '@/stores/CityServicesStore';
@@ -64,7 +66,7 @@ let map;
 
 // keep image sources as computed props so that the publicPath can be used, for pushing the app to different environments
 const markerSrc = computed(() => {
-  return MainStore.publicPath + 'images/marker_blue_base_5.png';
+  return MainStore.publicPath + 'images/address-marker.png';
 })
 const pinkSchoolSrc = computed(() => {
   return MainStore.publicPath + 'images/pink-school-solid.png';
@@ -299,7 +301,7 @@ onMounted(async () => {
     if (e.features.length > 0) {
       // if (import.meta.env.VITE_DEBUG == 'true') console.log('map.getSource(nearby):', map.getSource('nearby'), 'map.getStyle().sources:', map.getStyle().sources);
       map.getCanvas().style.cursor = 'pointer'
-      MainStore.hoveredSchoolId = e.features[0].properties.SCHOOL_NUM.toString();
+      MainStore.hoveredSchoolId = e.features[0].properties.school_num.toString();
     }
   });
 
@@ -315,7 +317,7 @@ onMounted(async () => {
     const properties = e.features[0].properties;
     // if (import.meta.env.VITE_DEBUG) console.log('click schoolMarkers, properties:', properties);
 
-    MainStore.clickedMarkerId = properties.SCHOOL_NUM;
+    MainStore.clickedMarkerId = properties.school_num;
 
     const popup = document.getElementsByClassName('maplibregl-popup');
     if (popup.length) {
@@ -421,7 +423,7 @@ onMounted(async () => {
     }
   });
 
-  // mapbox-gl-draw is initialized
+  // mapbox-gl-draw is initialized; MapboxDraw is the browser global set by public/mapbox-gl-draw.min.js, loaded in index.html
   const draw = new MapboxDraw({
     displayControlsDefault: false,
     controls: {
@@ -633,6 +635,13 @@ const setImagery = async (newImagery) => {
   }
 }
 
+// Returns the gateway tile URL for a registry map sheet. Only the dev server adds
+// client_id: the gateway can't identify localhost, but injects the id for deployed origins
+const regmapTileUrl = (regmap) => {
+  const url = `https://api-prod.phila.gov/city_basemap_tiles/v1/regmaps/g${regmap.toLowerCase().trim()}/{z}/{x}/{y}.png`;
+  return GATEWAY_CLIENT_ID ? `${url}?client_id=${GATEWAY_CLIENT_ID}` : url;
+};
+
 // for Deeds topic, watch selectedRegmap for adding and changing regmap layer
 const selectedRegmap = computed(() => { return MapStore.selectedRegmap; });
 watch(
@@ -651,7 +660,7 @@ watch(
         map.removeSource('regmap');
       }
       if (import.meta.env.VITE_DEBUG == 'true') console.log('add newRegmap:', newRegmap);
-      const tiles = `https://ags-regmaps.phila.gov/arcgis/rest/services/RegMaps/MapServer/export?dpi=96&layerDefs=0:NAME='g${newRegmap.toLowerCase().trim()}.tif'&transparent=true&format=png24&bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=700,700&f=image&layers=show%3A0`;
+      const tiles = regmapTileUrl(newRegmap);
       $config.dorDrawnMapStyle.sources.regmap = {
         type: 'raster',
         tiles: [tiles],
@@ -668,7 +677,7 @@ watch(
     } else {
       map.removeLayer('regmap');
       map.removeSource('regmap');
-      const tiles = `https://ags-regmaps.phila.gov/arcgis/rest/services/RegMaps/MapServer/export?dpi=96&layerDefs=0:NAME='g${newRegmap.toLowerCase().trim()}.tif'&transparent=true&format=png24&bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=700,700&f=image&layers=show%3A0`;
+      const tiles = regmapTileUrl(newRegmap);
       $config.dorDrawnMapStyle.sources.regmap = {
         type: 'raster',
         tiles: [tiles],
