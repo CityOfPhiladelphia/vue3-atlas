@@ -575,7 +575,7 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
     },
     zoning: {
       tiles: [
-        'https://tiles.citygeo.phila.city/atlas_zoning_basedisricts/{z}/{x}/{y}.mvt',
+        'https://tiles.citygeo.phila.city/atlas_zoning_basedistricts/{z}/{x}/{y}.mvt',
       ],
       type: 'vector',
       // the CityGeo tile server serves zoning at z10-16; overzoom past that
