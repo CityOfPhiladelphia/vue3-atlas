@@ -583,6 +583,15 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
       maxzoom: 16,
       attribution: 'City of Philadelphia',
     },
+    zoningCentroids: {
+      tiles: [
+        'https://api-prod.phila.gov/city_basemap_tiles/v1/atlas_zoning_basedistricts_centroids/{z}/{x}/{y}.mvt',
+      ],
+      type: 'vector',
+      minzoom: 10,
+      maxzoom: 16,
+      attribution: 'City of Philadelphia',
+    },
     zoningParcels: {
       tiles: [
         'https://api-prod.phila.gov/city_basemap_tiles/v1/atlas_zoning_parcels/{z}/{x}/{y}.mvt',
@@ -791,29 +800,37 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
     },
     {
       id: 'zoning-label',
-      source: 'zoning',
-      'source-layer': 'zoning_basedistricts',
+      source: 'zoningCentroids',
+      'source-layer': 'zoning_basedistricts_centroids',
       type: 'symbol',
-      minzoom: 15,
+      minzoom: 16,
       metadata: {
         // exponent < 1 makes label opacity drop slower than fills/lines as the slider decreases
-        opacityExponent: 0.4,
+        opacityExponent: 0.6,
       },
       layout: {
+        'symbol-placement': 'point',
         'text-field': ['get', 'long_code'],
         // fonts.openmaptiles.org doesn't serve Noto Sans (it returns an HTML page, which breaks
-        // the whole tile's layout), so use the closest weight it does serve
-        'text-font': ['Open Sans Semibold'],
+        // the whole tile's layout), so use the bold Open Sans weight it does serve
+        'text-font': ['Open Sans Bold'],
         'text-size': 17,
-        'text-rotate': ['coalesce', ['get', 'label_angle'], 0],
+        'text-anchor': 'center',
+        'text-rotate': [
+          'case',
+          ['any', ['==', ['get', 'needs_rotation'], true], ['==', ['get', 'needs_rotation'], 'true']],
+          ['to-number', ['get', 'rotation_deg'], 0],
+          0,
+        ],
         'text-rotation-alignment': 'map',
-        'text-allow-overlap': true,
-        'text-ignore-placement': true,
+        'text-allow-overlap': false,
+        'text-ignore-placement': false,
+        'text-padding': 0,
       },
       paint: {
         'text-color': '#323232',
-        'text-halo-color': '#fafafa',
-        'text-halo-width': 2,
+        'text-halo-color': 'rgba(250, 250, 250, 0.8)',
+        'text-halo-width': 3,
         'text-opacity': 1,
       }
     },

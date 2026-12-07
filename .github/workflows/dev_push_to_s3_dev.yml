@@ -6,7 +6,7 @@ name: dev Push to S3 dev bucket
 on:
   push:
     branches:
-      - zoning_vector_tiles
+      - feature/lead-cert
 jobs:
   build:
 
