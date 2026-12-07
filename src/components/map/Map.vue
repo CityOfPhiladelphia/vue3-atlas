@@ -729,18 +729,20 @@ const handleRegmapOpacityChange = (opacity) => {
   );
 }
 
-// for Zoning topic, change opacity of the zoning fill and outline (labels stay fully opaque)
-// every zoning-* layer is scaled from the opacity set in its style, so the translucent overlay fills
-// (waterfront setback, steep slope) stay proportionally lighter than the rest
+// for Zoning topic, scale every zoning-* layer from the opacity set in its style, so translucent
+// overlay fills (waterfront setback, steep slope) stay proportionally lighter; layers with
+// metadata.opacityExponent (e.g. zoning-label) follow a curve so they stay readable at low opacity
 const handleZoningOpacityChange = (opacity) => {
-  MapStore.zoningOpacity = opacity / 100;
+  const sliderOpacity = opacity / 100;
+  MapStore.zoningOpacity = sliderOpacity;
   const opacityProperty = { fill: 'fill-opacity', line: 'line-opacity', symbol: 'text-opacity' };
   $config.zoningDrawnMapStyle.layers
     .filter(layer => layer.id.startsWith('zoning') && opacityProperty[layer.type])
     .forEach(layer => {
       const property = opacityProperty[layer.type];
       const baseOpacity = layer.paint?.[property] ?? 1;
-      map.setPaintProperty(layer.id, property, baseOpacity * opacity / 100);
+      const exponent = layer.metadata?.opacityExponent ?? 1;
+      map.setPaintProperty(layer.id, property, baseOpacity * Math.pow(sliderOpacity, exponent));
     });
 }
 

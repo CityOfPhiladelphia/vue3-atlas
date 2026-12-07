@@ -795,6 +795,10 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
       'source-layer': 'zoning_basedistricts',
       type: 'symbol',
       minzoom: 15,
+      metadata: {
+        // exponent < 1 makes label opacity drop slower than fills/lines as the slider decreases
+        opacityExponent: 0.4,
+      },
       layout: {
         'text-field': ['get', 'long_code'],
         // fonts.openmaptiles.org doesn't serve Noto Sans (it returns an HTML page, which breaks
@@ -803,9 +807,8 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
         'text-size': 17,
         'text-rotate': ['coalesce', ['get', 'label_angle'], 0],
         'text-rotation-alignment': 'map',
-        // keep labels at least ~40px apart; a district split across tiles gets one label per tile piece,
-        // and this hides the copies that land close together
-        'text-padding': 20,
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
       },
       paint: {
         'text-color': '#323232',
