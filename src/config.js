@@ -575,7 +575,7 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
     },
     zoning: {
       tiles: [
-        'https://tiles.citygeo.phila.city/atlas_zoning_basedistricts/{z}/{x}/{y}.mvt',
+        'https://api-prod.phila.gov/city_basemap_tiles/v1/atlas_zoning_basedistricts/{z}/{x}/{y}.mvt',
       ],
       type: 'vector',
       // the CityGeo tile server serves zoning at z10-16; overzoom past that
@@ -585,7 +585,7 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
     },
     zoningParcels: {
       tiles: [
-        'https://tiles.citygeo.phila.city/atlas_zoning_parcels/{z}/{x}/{y}.mvt',
+        'https://api-prod.phila.gov/city_basemap_tiles/v1/atlas_zoning_parcels/{z}/{x}/{y}.mvt',
       ],
       type: 'vector',
       // the parcel tileset is only built at z16; nothing shows below it, overzoom above
@@ -596,7 +596,7 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
     zoningFloodplain: {
       // the overlay tilesets (floodplain, waterfront setback, hydro, steep slope) are built at z10-16
       tiles: [
-        'https://tiles.citygeo.phila.city/atlas_zoning_floodplain/{z}/{x}/{y}.mvt',
+        'https://api-prod.phila.gov/city_basemap_tiles/v1/atlas_zoning_floodplain/{z}/{x}/{y}.mvt',
       ],
       type: 'vector',
       minzoom: 10,
@@ -605,7 +605,7 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
     },
     zoningWaterfrontSetback: {
       tiles: [
-        'https://tiles.citygeo.phila.city/atlas_zoning_waterfrontsetback/{z}/{x}/{y}.mvt',
+        'https://api-prod.phila.gov/city_basemap_tiles/v1/atlas_zoning_waterfrontsetback/{z}/{x}/{y}.mvt',
       ],
       type: 'vector',
       minzoom: 10,
@@ -614,7 +614,7 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
     },
     zoningHydro: {
       tiles: [
-        'https://tiles.citygeo.phila.city/atlas_zoning_hydroclip2012/{z}/{x}/{y}.mvt',
+        'https://api-prod.phila.gov/city_basemap_tiles/v1/atlas_zoning_hydroclip2012/{z}/{x}/{y}.mvt',
       ],
       type: 'vector',
       minzoom: 10,
@@ -623,7 +623,7 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
     },
     zoningSteepSlope: {
       tiles: [
-        'https://tiles.citygeo.phila.city/atlas_zoning_steepslopeprotectarea_r/{z}/{x}/{y}.mvt',
+        'https://api-prod.phila.gov/city_basemap_tiles/v1/atlas_zoning_steepslopeprotectarea_r/{z}/{x}/{y}.mvt',
       ],
       type: 'vector',
       minzoom: 10,
