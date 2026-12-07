@@ -1,4 +1,10 @@
 import mergeDeep from './util/merge-deep.js';
+import { GATEWAY_CLIENT_ID } from './util/gateway.js';
+
+// the DOR basemap tiles sit behind the phila.gov gateway, which recognizes the deployed
+// origins but needs the client id from the local dev server (see util/gateway.js)
+const DOR_TILE_URL = 'https://api-prod.phila.gov/city_basemap_tiles/v1/dor_basemap_w_labels/{z}/{x}/{y}.png'
+  + (GATEWAY_CLIENT_ID ? `?client_id=${GATEWAY_CLIENT_ID}` : '');
 
 const cityCenterCoords = [-75.163471, 39.953338];
 
@@ -292,9 +298,8 @@ const pwdDrawnMapStyle = mergeDeep(imageryInfo,{
       type: 'symbol',
       layout: {
         'icon-image': 'marker-blue',
-        'icon-rotate': 180,
         'icon-anchor': 'bottom',
-        'icon-size': .05,
+        'icon-size': .5,
         "icon-allow-overlap" : true,
         "text-allow-overlap": true,
       },
@@ -422,9 +427,8 @@ const liDrawnMapStyle = mergeDeep(imageryInfo,{
       type: 'symbol',
       layout: {
         'icon-image': 'marker-blue',
-        'icon-rotate': 180,
         'icon-anchor': 'bottom',
-        'icon-size': .05,
+        'icon-size': .5,
       },
     },
   ],
@@ -437,28 +441,11 @@ const dorDrawnMapStyle = mergeDeep(imageryInfo,{
   sources: {
     dor: {
       tiles: [
-        'https://tiles.arcgis.com/tiles/fLeGjb7u4uXqeF9q/arcgis/rest/services/dor_basemap_no_labels/MapServer/tile/{z}/{y}/{x}',
+        DOR_TILE_URL,
       ],
       type: 'raster',
       tileSize: 256,
-    },
-    parcelLabels: {
-      tiles: [
-        'https://citygeo-geoserver.databridge.phila.gov/geoserver/dor_basemap_small_labels/wms?service=WMS\
-          &version=1.3.0\
-          &request=GetMap\
-          &layers=dor_basemap_small_labels\
-          &bbox={bbox-epsg-3857}\
-          &width=1024\
-          &height=1024\
-          &srs=EPSG%3A3857\
-          &format=image/png8\
-          &transparent=true\
-          &tiled=true'
-      ],
-      type: 'raster',
-      tileSize: 1024,
-      minzoom: 15
+      maxzoom: 22,
     },
     addressMarker: {
       type: 'geojson',
@@ -486,14 +473,6 @@ const dorDrawnMapStyle = mergeDeep(imageryInfo,{
       id: 'dor',
       source: 'dor',
       type: 'raster',
-    },
-    {
-      id: 'parcelLabels',
-      source: 'parcelLabels',
-      type: 'raster',
-      paint: {
-        'raster-opacity': 1,
-      }
     },
     {
       id: 'cyclomediaRecordings',
@@ -588,28 +567,11 @@ const zoningDrawnMapStyle = mergeDeep(imageryInfo,{
   sources: {
     dor: {
       tiles: [
-        'https://tiles.arcgis.com/tiles/fLeGjb7u4uXqeF9q/arcgis/rest/services/dor_basemap_no_labels/MapServer/tile/{z}/{y}/{x}',
+        DOR_TILE_URL,
       ],
       type: 'raster',
       tileSize: 256,
-    },
-    parcelLabels: {
-      tiles: [
-        'https://citygeo-geoserver.databridge.phila.gov/geoserver/dor_basemap_small_labels/wms?service=WMS\
-          &version=1.3.0\
-          &request=GetMap\
-          &layers=dor_basemap_small_labels\
-          &bbox={bbox-epsg-3857}\
-          &width=1024\
-          &height=1024\
-          &srs=EPSG%3A3857\
-          &format=image/png8\
-          &transparent=true\
-          &tiled=true'
-      ],
-      type: 'raster',
-      tileSize: 1024,
-      minzoom: 15
+      maxzoom: 22,
     },
     zoning: {
       tiles: [
@@ -1034,9 +996,8 @@ const stormwaterDrawnMapStyle = mergeDeep(imageryInfo,{
       type: 'symbol',
       layout: {
         'icon-image': 'marker-blue',
-        'icon-rotate': 180,
         'icon-anchor': 'bottom',
-        'icon-size': .05,
+        'icon-size': .5,
       },
     },
   ],
@@ -1188,9 +1149,8 @@ const votingDrawnMapStyle = mergeDeep(imageryInfo,{
       type: 'symbol',
       layout: {
         'icon-image': 'marker-blue',
-        'icon-rotate': 180,
         'icon-anchor': 'bottom',
-        'icon-size': .05,
+        'icon-size': .5,
         "icon-allow-overlap" : true,
         "text-allow-overlap": true,
       },
@@ -1329,9 +1289,8 @@ const nearbyActivityDrawnMapStyle = mergeDeep(imageryInfo,{
       type: 'symbol',
       layout: {
         'icon-image': 'marker-blue',
-        'icon-rotate': 180,
         'icon-anchor': 'bottom',
-        'icon-size': .05,
+        'icon-size': .5,
       }
     },
   ],
@@ -1519,9 +1478,8 @@ const cityServicesDrawnMapStyle = mergeDeep(imageryInfo,{
       type: 'symbol',
       layout: {
         'icon-image': 'marker-blue',
-        'icon-rotate': 180,
         'icon-anchor': 'bottom',
-        'icon-size': .05,
+        'icon-size': .5,
       }
     },
   ],
