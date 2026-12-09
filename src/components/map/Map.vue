@@ -1021,8 +1021,8 @@ watch(
               ['match',
                 ['get', 'id'],
                 newHoveredStateId,
-                0.09,
-                0.05,
+                0.75,
+                0.45,
               ]
             );
           }
@@ -1106,7 +1106,7 @@ watch(
             map.setLayoutProperty(
               'libraryMarkers',
               'icon-size',
-              0.05,
+              0.45,
             );
           }
           return;

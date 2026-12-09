@@ -1291,7 +1291,7 @@ const cityServicesDrawnMapStyle = mergeDeep(imageryInfo,{
       layout: {
         'icon-image': 'library-solid',
         'icon-anchor': 'center',
-        'icon-size': .05,
+        'icon-size': 0.45,
         'icon-allow-overlap': true,
         'text-allow-overlap': true,
       },
