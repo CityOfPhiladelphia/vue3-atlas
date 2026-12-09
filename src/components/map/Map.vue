@@ -34,6 +34,7 @@ const LiStore = useLiStore();
 import { useVotingStore } from '@/stores/VotingStore.js'
 const VotingStore = useVotingStore();
 import { API_SOURCES } from '@/config/apiSources.js';
+import { GATEWAY_CLIENT_ID } from '@/util/gateway.js';
 import { useNearbyActivityStore } from '@/stores/NearbyActivityStore';
 const NearbyActivityStore = useNearbyActivityStore();
 import { useCityServicesStore } from '@/stores/CityServicesStore';
@@ -117,6 +118,29 @@ onMounted(async () => {
     minZoom: 6,
     maxZoom: 22,
     attributionControl: false,
+  });
+
+  // the zoning floodplain fill uses a generated single-hatch (diagonal line) pattern; register it whenever
+  // a style asks for it, since a style rebuilt from scratch drops images added with addImage
+  map.on('styleimagemissing', (e) => {
+    if (e.id !== 'hatch' || map.hasImage('hatch')) return;
+    const size = 8;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    // the main diagonal plus the two corner stubs, so the lines join up where the pattern repeats
+    ctx.moveTo(0, size);
+    ctx.lineTo(size, 0);
+    ctx.moveTo(-1, 1);
+    ctx.lineTo(1, -1);
+    ctx.moveTo(size - 1, size + 1);
+    ctx.lineTo(size + 1, size - 1);
+    ctx.stroke();
+    map.addImage('hatch', ctx.getImageData(0, 0, size, size));
   });
 
   map.on('load', () => {
@@ -634,6 +658,13 @@ const setImagery = async (newImagery) => {
   }
 }
 
+// Returns the gateway tile URL for a registry map sheet. Only the dev server adds
+// client_id: the gateway can't identify localhost, but injects the id for deployed origins
+const regmapTileUrl = (regmap) => {
+  const url = `https://api-prod.phila.gov/city_basemap_tiles/v1/regmaps/g${regmap.toLowerCase().trim()}/{z}/{x}/{y}.png`;
+  return GATEWAY_CLIENT_ID ? `${url}?client_id=${GATEWAY_CLIENT_ID}` : url;
+};
+
 // for Deeds topic, watch selectedRegmap for adding and changing regmap layer
 const selectedRegmap = computed(() => { return MapStore.selectedRegmap; });
 watch(
@@ -652,7 +683,7 @@ watch(
         map.removeSource('regmap');
       }
       if (import.meta.env.VITE_DEBUG == 'true') console.log('add newRegmap:', newRegmap);
-      const tiles = `https://ags-regmaps.phila.gov/arcgis/rest/services/RegMaps/MapServer/export?dpi=96&layerDefs=0:NAME='g${newRegmap.toLowerCase().trim()}.tif'&transparent=true&format=png24&bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=700,700&f=image&layers=show%3A0`;
+      const tiles = regmapTileUrl(newRegmap);
       $config.dorDrawnMapStyle.sources.regmap = {
         type: 'raster',
         tiles: [tiles],
@@ -669,7 +700,7 @@ watch(
     } else {
       map.removeLayer('regmap');
       map.removeSource('regmap');
-      const tiles = `https://ags-regmaps.phila.gov/arcgis/rest/services/RegMaps/MapServer/export?dpi=96&layerDefs=0:NAME='g${newRegmap.toLowerCase().trim()}.tif'&transparent=true&format=png24&bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=700,700&f=image&layers=show%3A0`;
+      const tiles = regmapTileUrl(newRegmap);
       $config.dorDrawnMapStyle.sources.regmap = {
         type: 'raster',
         tiles: [tiles],
@@ -698,14 +729,21 @@ const handleRegmapOpacityChange = (opacity) => {
   );
 }
 
-// for Zoning topic, change opacity of zoning layer
+// for Zoning topic, scale every zoning-* layer from the opacity set in its style, so translucent
+// overlay fills (waterfront setback, steep slope) stay proportionally lighter; layers with
+// metadata.opacityExponent (e.g. zoning-label) follow a curve so they stay readable at low opacity
 const handleZoningOpacityChange = (opacity) => {
-  MapStore.zoningOpacity = opacity / 100;
-  map.setPaintProperty(
-    'zoning',
-    'raster-opacity',
-    opacity / 100,
-  );
+  const sliderOpacity = opacity / 100;
+  MapStore.zoningOpacity = sliderOpacity;
+  const opacityProperty = { fill: 'fill-opacity', line: 'line-opacity', symbol: 'text-opacity' };
+  $config.zoningDrawnMapStyle.layers
+    .filter(layer => layer.id.startsWith('zoning') && opacityProperty[layer.type])
+    .forEach(layer => {
+      const property = opacityProperty[layer.type];
+      const baseOpacity = layer.paint?.[property] ?? 1;
+      const exponent = layer.metadata?.opacityExponent ?? 1;
+      map.setPaintProperty(layer.id, property, baseOpacity * Math.pow(sliderOpacity, exponent));
+    });
 }
 
 // for Cityatlas Stormwater topic, change opacity of stormwater layer

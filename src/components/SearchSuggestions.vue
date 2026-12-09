@@ -115,7 +115,8 @@ defineExpose({ focusFirst });
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   max-height: 15rem;
   overflow-y: auto;
-  z-index: 10;
+  /* above the map's opacity slider and distance-measure control (both 12) */
+  z-index: 13;
 }
 
 .search-suggestion {
