@@ -35,10 +35,12 @@ export const useCityServicesStore = defineStore('CityServicesStore', {
       hsCatchments: null,
       allSchools: null,
       allPoliceStations: null,
+      allLibraries: null,
       policeStation: null,
       nearbySchools: null,
       nearbyFireStations: null,
       nearbyRecreationFacilities: null,
+      nearbyLibraries: null,
       elementarySchool: null,
       middleSchool: null,
       highSchool: null,
@@ -57,6 +59,11 @@ export const useCityServicesStore = defineStore('CityServicesStore', {
           title: 'Nearby Recreation Facilities',
           id_field: 'id',
           info_field: 'public_name',
+        },
+        nearbyLibraries: {
+          title: 'Nearby Free Library Locations',
+          id_field: 'id',
+          info_field: 'building',
         },
       },
       allParksRecLocationTypes: null,
@@ -86,6 +93,8 @@ export const useCityServicesStore = defineStore('CityServicesStore', {
         await this.fillNearbyFireStations();
       } else if (dataType === 'recreation-facilities') {
         await this.fillNearbyRecreationFacilities();
+      } else if (dataType === 'free-library') {
+        await this.fillNearbyLibraries();
       }
     },
     async fillAllCatchments() {
@@ -468,6 +477,60 @@ export const useCityServicesStore = defineStore('CityServicesStore', {
         }
       } catch {
         if (import.meta.env.VITE_DEBUG == 'true') console.error('nearbyRecreationFacilities - await never resolved, failed to fetch address data');
+      }
+    },
+    async fillNearbyLibraries() {
+      try {
+        this.setLoadingData(true);
+        const GeocodeStore = useGeocodeStore();
+        if (!this.allLibraries) {
+          const data = await fetchTableGeoJSON({ table: 'library_locations' });
+          if (!data) {
+            if (import.meta.env.VITE_DEBUG == 'true') console.warn('nearbyLibraries - failed to fetch library_locations');
+            this.setLoadingData(false);
+            this.setDataError(true);
+            return;
+          }
+          this.allLibraries = data;
+        }
+        const addressFeature = GeocodeStore.aisData.features[0];
+        const from = point(addressFeature.geometry.coordinates);
+        const maxDistanceMiles = 5820 / 5280;
+
+        const features = (this.allLibraries.features || [])
+          .map(feature => {
+            const to = point(feature.geometry.coordinates);
+            const dist = distance(from, to, { units: 'miles' });
+            return { feature, dist };
+          })
+          .filter(({ dist }) => dist <= maxDistanceMiles)
+          .sort((a, b) => a.dist - b.dist || (a.feature.properties.building || '').localeCompare(b.feature.properties.building || ''))
+          .map(({ feature, dist }) => {
+            const props = { ...feature.properties };
+            props.distance_mi = dist.toFixed(2) + ' mi';
+            const nameHtml = props.library_url
+              ? `<a target="_blank" href="${props.library_url}">${props.building}</a>`
+              : `<b>${props.building}</b>`;
+            let info = nameHtml;
+            if (props.address) {
+              info += `<br>${props.address}`;
+            }
+            if (props.zip_code) {
+              info += `<br>Philadelphia, PA ${props.zip_code}`;
+            }
+            if (props.phone_number && props.phone_number.trim()) {
+              info += `<br>${props.phone_number.trim()}`;
+            }
+            props.libraryInfo = info;
+            return { ...feature, properties: props };
+          });
+
+        this.nearbyLibraries = features;
+        this.setLoadingData(false);
+      } catch {
+        if (import.meta.env.VITE_DEBUG == 'true') console.error('nearbyLibraries - await never resolved, failed to fetch address data');
+        this.setLoadingData(false);
+        this.setDataError(true);
       }
     },
   },

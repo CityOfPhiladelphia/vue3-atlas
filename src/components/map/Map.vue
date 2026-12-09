@@ -1011,6 +1011,8 @@ watch(
               '#FF0000',
               'nearbyRecreationFacilities',
               '#0096FF',
+              'nearbyLibraries',
+              '#009900',
           /* other */ '#000000'
             ]
           ]
@@ -1066,6 +1068,8 @@ watch(
             '#FF0000',
             'nearbyRecreationFacilities',
             '#0096FF',
+            'nearbyLibraries',
+            '#009900',
           /* other */ '#000000'
           ]
         );

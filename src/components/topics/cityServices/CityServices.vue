@@ -17,12 +17,14 @@ const router = useRouter();
 import NearbySchools from '@/components/topics/cityServices/NearbySchools.vue';
 import NearbyPublicSafety from '@/components/topics/cityServices/NearbyPublicSafety.vue';
 import NearbyRec from '@/components/topics/cityServices/NearbyRec.vue';
+import NearbyLibraries from '@/components/topics/cityServices/NearbyLibraries.vue';
 
 const selectedDataType = ref('public-schools');
 const dataTypes = {
   'public-schools': 'Public Schools',
   'public-safety': 'Public Safety',
   'recreation-facilities': 'Parks and Recreation Facilities',
+  'free-library': 'Free Library',
 };
 
 const currentCityServicesDataType = computed(() => {
@@ -95,7 +97,7 @@ onMounted(() => {
       id="Nearby Facilities-description"
       class="topic-info"
     >
-      Find city services and facilities for your search address including schools, rec centers, police stations, and fire stations. Hover over a facility below to highlight it on the map.  See the full directory of city services at <a
+      Find city services and facilities for your search address including schools, rec centers, police stations, fire stations, and libraries. Hover over a facility below to highlight it on the map.  See the full directory of city services at <a
         target="_blank"
         href="phila.gov/services"
       >phila.gov/services</a>.
@@ -115,5 +117,6 @@ onMounted(() => {
     <NearbySchools v-if="currentCityServicesDataType == 'public-schools'" />
     <NearbyPublicSafety v-if="currentCityServicesDataType == 'public-safety'" />
     <NearbyRec v-if="currentCityServicesDataType == 'recreation-facilities'" />
+    <NearbyLibraries v-if="currentCityServicesDataType == 'free-library'" />
   </section>
 </template>
