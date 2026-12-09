@@ -1127,6 +1127,13 @@ const cityServicesDrawnMapStyle = mergeDeep(imageryInfo,{
         features: []
       },
     },
+    libraryMarkers: {
+      type: 'geojson',
+      data: {
+        type: 'FeatureCollection',
+        features: []
+      },
+    },
     policeStationMarker: {
       type: 'geojson',
       data: {
@@ -1203,8 +1210,6 @@ const cityServicesDrawnMapStyle = mergeDeep(imageryInfo,{
           '#FF0000',
           'nearbyRecreationFacilities',
           '#0096FF',
-          'nearbyLibraries',
-          '#009900',
           /* other */ '#000000'
         ],
         'circle-stroke-width': 1,
@@ -1277,6 +1282,18 @@ const cityServicesDrawnMapStyle = mergeDeep(imageryInfo,{
         'icon-size': .05,
         "icon-allow-overlap" : true,
         "text-allow-overlap": true,
+      },
+    },
+    {
+      id: 'libraryMarkers',
+      source: 'libraryMarkers',
+      type: 'symbol',
+      layout: {
+        'icon-image': 'library-solid',
+        'icon-anchor': 'center',
+        'icon-size': .05,
+        'icon-allow-overlap': true,
+        'text-allow-overlap': true,
       },
     },
     {

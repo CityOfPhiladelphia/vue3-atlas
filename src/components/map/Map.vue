@@ -95,6 +95,9 @@ const buildingColumnsSrc = computed(() => {
 const policeStationSrc = computed(() => {
   return MainStore.publicPath + 'images/policeStation_03_edit.png';
 })
+const librarySrc = computed(() => {
+  return MainStore.publicPath + 'images/library-solid.png';
+})
 const cameraSrc = computed(() => {
   return MainStore.publicPath + 'images/camera.png';
 })
@@ -183,6 +186,8 @@ onMounted(async () => {
   map.addImage('purple-school-solid', purpleSchoolImage.data);
   const policeStationImage = await map.loadImage(policeStationSrc.value)
   map.addImage('police-station-solid', policeStationImage.data);
+  const libraryImage = await map.loadImage(librarySrc.value)
+  map.addImage('library-solid', libraryImage.data);
   const buildingColumnsImage = await map.loadImage(buildingColumnsSrc.value)
   map.addImage('building-columns-solid', buildingColumnsImage.data);
   const cameraImage = await map.loadImage(cameraSrc.value)
@@ -358,6 +363,37 @@ onMounted(async () => {
     new maplibregl.Popup({ className: 'my-class' })
       .setLngLat(e.lngLat)
       .setHTML(properties.LOCATION)
+      .setMaxWidth("300px")
+      .addTo(map);
+  });
+
+  map.on('mouseenter', 'libraryMarkers', (e) => {
+    if (e.features.length > 0) {
+      map.getCanvas().style.cursor = 'pointer';
+      MainStore.hoveredStateId = e.features[0].properties.id;
+    }
+  });
+
+  map.on('mouseleave', 'libraryMarkers', () => {
+    if (hoveredStateId.value) {
+      map.getCanvas().style.cursor = '';
+      MainStore.hoveredStateId = null;
+    }
+  });
+
+  map.on('click', 'libraryMarkers', (e) => {
+    e.clickOnLayer = true;
+    const properties = e.features[0].properties;
+    MainStore.clickedMarkerId = properties.id;
+    MainStore.hoveredStateId = properties.id;
+
+    const popup = document.getElementsByClassName('maplibregl-popup');
+    if (popup.length) {
+      popup[0].remove();
+    }
+    new maplibregl.Popup({ className: 'my-class', offset: 25 })
+      .setLngLat(e.lngLat)
+      .setHTML(properties.building)
       .setMaxWidth("300px")
       .addTo(map);
   });
@@ -977,6 +1013,21 @@ watch(
           ]
         );
       } else if (MainStore.currentTopic == 'city-services') {
+        if (MainStore.currentCityServicesDataType == 'free-library') {
+          if (map.getLayer('libraryMarkers')) {
+            map.setLayoutProperty(
+              'libraryMarkers',
+              'icon-size',
+              ['match',
+                ['get', 'id'],
+                newHoveredStateId,
+                0.09,
+                0.05,
+              ]
+            );
+          }
+          return;
+        }
         // if (import.meta.env.VITE_DEBUG) console.log('map.getStyle().sources.cityServices.data.features:', map.getStyle().sources.cityServices.data.features);
         const feature = map.getStyle().sources.cityServices.data.features.filter(feature => feature.properties.id === newHoveredStateId)[0];
         // a hover id with no matching feature must not splice - see the guard on the
@@ -1011,8 +1062,6 @@ watch(
               '#FF0000',
               'nearbyRecreationFacilities',
               '#0096FF',
-              'nearbyLibraries',
-              '#009900',
           /* other */ '#000000'
             ]
           ]
@@ -1052,6 +1101,16 @@ watch(
           ]
         );
       } else if (MainStore.currentTopic == 'city-services') {
+        if (MainStore.currentCityServicesDataType == 'free-library') {
+          if (map.getLayer('libraryMarkers')) {
+            map.setLayoutProperty(
+              'libraryMarkers',
+              'icon-size',
+              0.05,
+            );
+          }
+          return;
+        }
         map.setPaintProperty(
           'cityServices',
           'circle-stroke-color',
@@ -1068,8 +1127,6 @@ watch(
             '#FF0000',
             'nearbyRecreationFacilities',
             '#0096FF',
-            'nearbyLibraries',
-            '#009900',
           /* other */ '#000000'
           ]
         );

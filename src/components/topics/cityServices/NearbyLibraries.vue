@@ -1,6 +1,6 @@
 <script setup>
 
-import { computed, watch } from 'vue';
+import { computed, watch, onUnmounted } from 'vue';
 import { point, featureCollection } from '@turf/helpers';
 import bbox from '@turf/bbox';
 import buffer from '@turf/buffer';
@@ -26,7 +26,11 @@ const nearbyLibraries = computed(() => {
 
 const nearbyLibrariesGeojson = computed(() => {
   if (!nearbyLibraries.value) return null;
-  return nearbyLibraries.value.map(item => point(item.geometry.coordinates, { id: item.id, type: 'nearbyLibraries' }));
+  return nearbyLibraries.value.map(item => point(item.geometry.coordinates, {
+    id: item.id,
+    type: 'nearbyLibraries',
+    building: item.properties.building,
+  }));
 });
 
 // immediate: on a deep link the data can predate this component, and a change-only
@@ -38,11 +42,16 @@ watch(() => nearbyLibrariesGeojson.value, (newGeojson) => {
   const map = MapStore.map;
   const feat = featureCollection(newGeojson);
   if (import.meta.env.VITE_DEBUG) console.log('watch nearbyLibrariesGeojson.value, feat:', feat);
-  setSourceData('cityServices', feat);
+  setSourceData('cityServices', featureCollection([]));
+  setSourceData('libraryMarkers', feat);
   const feat2 = featureCollection([currentAddress, ...newGeojson]);
   const bounds = bbox(buffer(feat2, 2000, { units: 'feet' }));
   if (map && map.fitBounds) map.fitBounds(bounds);
 }, { immediate: true });
+
+onUnmounted(() => {
+  setSourceData('libraryMarkers', featureCollection([]));
+});
 
 const nearbyLibrariesTableData = computed(() => {
   return {
