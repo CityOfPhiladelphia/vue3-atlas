@@ -508,10 +508,7 @@ export const useCityServicesStore = defineStore('CityServicesStore', {
           .map(({ feature, dist }) => {
             const props = { ...feature.properties };
             props.distance_mi = dist.toFixed(2) + ' mi';
-            const nameHtml = props.library_url
-              ? `<a target="_blank" href="${props.library_url}">${props.building}</a>`
-              : `<b>${props.building}</b>`;
-            let info = nameHtml;
+            let info = `<b>${props.building}</b>`;
             if (props.address) {
               info += `<br>${props.address}`;
             }
@@ -520,6 +517,9 @@ export const useCityServicesStore = defineStore('CityServicesStore', {
             }
             if (props.phone_number && props.phone_number.trim()) {
               info += `<br>${props.phone_number.trim()}`;
+            }
+            if (props.library_url) {
+              info += `<br><a target="_blank" href="${props.library_url}">${props.library_url}</a>`;
             }
             props.libraryInfo = info;
             return { ...feature, properties: props };
