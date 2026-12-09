@@ -6,7 +6,8 @@ name: dev Push to S3 dev2 bucket
 on:
   push:
     branches:
-      - wip/dor-basemap-dev-tiles
+      - zoning_vector_tiles
+
 jobs:
   build:
 
