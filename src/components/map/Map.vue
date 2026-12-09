@@ -17,6 +17,7 @@ import destination from '@turf/destination';
 import { point, polygon, feature, featureCollection } from '@turf/helpers';
 import bbox from '@turf/bbox';
 import buffer from '@turf/buffer';
+import libraryBooksSvg from '@fortawesome/fontawesome-pro/svgs/light/books.svg?raw';
 
 // STORES
 import { useMapStore } from '@/stores/MapStore.js';
@@ -95,9 +96,16 @@ const buildingColumnsSrc = computed(() => {
 const policeStationSrc = computed(() => {
   return MainStore.publicPath + 'images/policeStation_03_edit.png';
 })
-const librarySrc = computed(() => {
-  return MainStore.publicPath + 'images/library-solid.png';
-})
+const loadSvgImage = (rawSvg, { width, height, fill }) => new Promise((resolve, reject) => {
+  const coloredSvg = rawSvg.replace(
+    '<svg ',
+    `<svg width="${width}" height="${height}" fill="${fill}" `
+  );
+  const img = new Image(width, height);
+  img.onload = () => resolve(img);
+  img.onerror = reject;
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(coloredSvg)}`;
+});
 const cameraSrc = computed(() => {
   return MainStore.publicPath + 'images/camera.png';
 })
@@ -186,8 +194,8 @@ onMounted(async () => {
   map.addImage('purple-school-solid', purpleSchoolImage.data);
   const policeStationImage = await map.loadImage(policeStationSrc.value)
   map.addImage('police-station-solid', policeStationImage.data);
-  const libraryImage = await map.loadImage(librarySrc.value)
-  map.addImage('library-solid', libraryImage.data);
+  const libraryImage = await loadSvgImage(libraryBooksSvg, { width: 72, height: 64, fill: '#009900' });
+  map.addImage('library-solid', libraryImage);
   const buildingColumnsImage = await map.loadImage(buildingColumnsSrc.value)
   map.addImage('building-columns-solid', buildingColumnsImage.data);
   const cameraImage = await map.loadImage(cameraSrc.value)
