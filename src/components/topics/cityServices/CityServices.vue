@@ -24,7 +24,7 @@ const dataTypes = {
   'public-schools': 'Public Schools',
   'public-safety': 'Public Safety',
   'recreation-facilities': 'Parks and Recreation Facilities',
-  'free-library': 'Free Library',
+  'free-library': 'Free Libraries',
 };
 
 const currentCityServicesDataType = computed(() => {
