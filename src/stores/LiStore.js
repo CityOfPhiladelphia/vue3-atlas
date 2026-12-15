@@ -51,6 +51,27 @@ const ECLIPSE_DOCUMENT_TYPE_LABELS = {
   Denial: 'Permit Denial',
 };
 
+// AIS legacy_permit_doc_ids prefixes -> the permit_docs doc_type they belong to. permit_docs
+// stores these doc_ids without the prefix, and the CO and CUO series reuse the same numbers.
+// PBKS (permit books) and VAR (variances) are not in permit_docs, so they are left out.
+const LEGACY_DOC_ID_TYPES = {
+  COS: 'Certificate of Occupancy',
+  PTCOS: 'Certificate of Use and Occupancy',
+};
+
+// Returns the AIS legacy_permit_doc_ids ('COS-7057|PTCOS-10518|...') grouped by permit_docs
+// doc_type, with the prefixes removed: { 'Certificate of Occupancy': ['7057'], ... }
+const legacyDocIdsByType = (value) => {
+  const groups = {};
+  for (const prefixedId of pipeList(value)) {
+    const [prefix, docId] = prefixedId.split(/-(.*)/);
+    const docType = LEGACY_DOC_ID_TYPES[prefix];
+    if (!docType || !docId) continue;
+    (groups[docType] ||= []).push(docId);
+  }
+  return groups;
+};
+
 // eCLIPSE permit numbers look like CP-2020-004403; legacy ones are bare digits
 const ECLIPSE_PERMIT_NUMBER = /^[A-Z]{2}-\d{4}-\d+$/;
 
@@ -572,10 +593,8 @@ export const useLiStore = defineStore('LiStore', {
         const properties = GeocodeStore.aisData.features[0].properties;
         const zoningDocIds = properties.zoning_document_ids || [];
         const zoningPermitNumbers = await fetchEclipseZoningPermitNumbers(pipeList(properties.eclipse_location_id));
-        const coPermitNumbers = pipeList(properties.legacy_certificate_of_occupancy_permit_nums);
-        const cuoPermitNumbers = pipeList(properties.legacy_certificate_of_use_and_occupancy_permit_nums);
+        const legacyDocIds = legacyDocIdsByType(properties.legacy_permit_doc_ids);
 
-        // the legacy CO and CUO series reuse doc_id numbers, so certificates match on doc_type + permit_number
         const matches = [];
         if (zoningDocIds.length) {
           matches.push(`doc_id IN (${sqlList(zoningDocIds)})`);
@@ -583,11 +602,9 @@ export const useLiStore = defineStore('LiStore', {
         if (zoningPermitNumbers.length) {
           matches.push(`(doc_type = 'Zoning Permit Document' AND permit_number IN (${sqlList(zoningPermitNumbers)}))`);
         }
-        if (coPermitNumbers.length) {
-          matches.push(`(doc_type = 'Certificate of Occupancy' AND permit_number IN (${sqlList(coPermitNumbers)}))`);
-        }
-        if (cuoPermitNumbers.length) {
-          matches.push(`(doc_type = 'Certificate of Use and Occupancy' AND permit_number IN (${sqlList(cuoPermitNumbers)}))`);
+        // the legacy CO and CUO series reuse doc_id numbers, so certificates match on doc_type + doc_id
+        for (const [docType, docIds] of Object.entries(legacyDocIds)) {
+          matches.push(`(doc_type = '${docType}' AND doc_id IN (${sqlList(docIds)}))`);
         }
         if (!matches.length) {
           this.liPermitDocs = { rows: [] };
