@@ -331,6 +331,8 @@ const permitDocumentsTableData = computed(() => {
       {
         label: '# Pages',
         field: 'pages',
+        // pages are text ('124', 'N/A'); compare them as numbers, with N/A as 0
+        sortFn: (x, y) => (Number(x) || 0) - (Number(y) || 0),
       },
       {
         label: 'View document',
