@@ -51,27 +51,6 @@ const ECLIPSE_DOCUMENT_TYPE_LABELS = {
   Denial: 'Permit Denial',
 };
 
-// AIS legacy_permit_doc_ids prefixes -> the permit_docs doc_type they belong to. permit_docs
-// stores these doc_ids without the prefix, and the CO and CUO series reuse the same numbers.
-// PBKS (permit books) and VAR (variances) are not in permit_docs, so they are left out.
-const LEGACY_DOC_ID_TYPES = {
-  COS: 'Certificate of Occupancy',
-  PTCOS: 'Certificate of Use and Occupancy',
-};
-
-// Returns the AIS legacy_permit_doc_ids ('COS-7057|PTCOS-10518|...') grouped by permit_docs
-// doc_type, with the prefixes removed: { 'Certificate of Occupancy': ['7057'], ... }
-const legacyDocIdsByType = (value) => {
-  const groups = {};
-  for (const prefixedId of pipeList(value)) {
-    const [prefix, docId] = prefixedId.split(/-(.*)/);
-    const docType = LEGACY_DOC_ID_TYPES[prefix];
-    if (!docType || !docId) continue;
-    (groups[docType] ||= []).push(docId);
-  }
-  return groups;
-};
-
 // eCLIPSE permit numbers look like CP-2020-004403; legacy ones are bare digits
 const ECLIPSE_PERMIT_NUMBER = /^[A-Z]{2}-\d{4}-\d+$/;
 
@@ -584,27 +563,25 @@ export const useLiStore = defineStore('LiStore', {
         if (import.meta.env.VITE_DEBUG == 'true') console.error('eclipsePermitDocuments - await never resolved, failed to fetch address data')
       }
     },
-    // the zoning archive, legacy certificates of (use and) occupancy, and eCLIPSE zoning
-    // permit documents (permit_docs). Each kind is matched by its own AIS key; the eCLIPSE
-    // zoning docs have no address key in permit_docs, so their permit numbers come from li_zoning_docs
+    // the zoning archive, legacy certificates of (use and) occupancy, permit books, legacy
+    // variances and eCLIPSE zoning permit documents (permit_docs). AIS lists the doc_ids of all
+    // but the eCLIPSE zoning docs, which have no AIS key, so their permit numbers come from li_zoning_docs
     async fillLiPermitDocs() {
       try {
         const GeocodeStore = useGeocodeStore();
         const properties = GeocodeStore.aisData.features[0].properties;
-        const zoningDocIds = properties.zoning_document_ids || [];
+        const docIds = [
+          ...(properties.zoning_document_ids || []),
+          ...pipeList(properties.legacy_permit_doc_ids),
+        ];
         const zoningPermitNumbers = await fetchEclipseZoningPermitNumbers(pipeList(properties.eclipse_location_id));
-        const legacyDocIds = legacyDocIdsByType(properties.legacy_permit_doc_ids);
 
         const matches = [];
-        if (zoningDocIds.length) {
-          matches.push(`doc_id IN (${sqlList(zoningDocIds)})`);
+        if (docIds.length) {
+          matches.push(`doc_id IN (${sqlList(docIds)})`);
         }
         if (zoningPermitNumbers.length) {
           matches.push(`(doc_type = 'Zoning Permit Document' AND permit_number IN (${sqlList(zoningPermitNumbers)}))`);
-        }
-        // the legacy CO and CUO series reuse doc_id numbers, so certificates match on doc_type + doc_id
-        for (const [docType, docIds] of Object.entries(legacyDocIds)) {
-          matches.push(`(doc_type = '${docType}' AND doc_id IN (${sqlList(docIds)}))`);
         }
         if (!matches.length) {
           this.liPermitDocs = { rows: [] };
