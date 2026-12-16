@@ -316,13 +316,13 @@ const permitDocumentsTableData = computed(() => {
         dateOutputFormat: 'MM/dd/yyyy',
       },
       {
+        label: 'Document Type',
+        field: 'doc_type',
+      },
+      {
         label: 'Permit Number',
         field: 'permit_number',
         html: true,
-      },
-      {
-        label: 'Document Type',
-        field: 'doc_type',
       },
       {
         label: 'Permit Status',
