@@ -45,8 +45,8 @@ const pipeList = (value) => (value ? value.split('|') : []);
 // Returns the values as the quoted body of a SQL IN list
 const sqlList = (values) => values.map((value) => `'${String(value).replace(/'/g, "''")}'`).join(', ');
 
-// permit_documents type names -> the labels L&I asked for
-const ECLIPSE_DOCUMENT_TYPE_LABELS = {
+// document type names -> the labels L&I asked for
+const DOCUMENT_TYPE_LABELS = {
   Variance: 'Variance Granted',
   Denial: 'Permit Denial',
 };
@@ -67,7 +67,7 @@ const permitDocumentRow = (doc, address) => ({
   sort_date: doc.date,
   doc_date: doc.date ? date(doc.date) : 'N/A',
   permit_number: permitNumberCell(doc.permitNumber, address),
-  doc_type: doc.docType,
+  doc_type: DOCUMENT_TYPE_LABELS[doc.docType] || doc.docType,
   permit_status: doc.status ? titleCase(doc.status) : 'N/A',
   pages: doc.pages || 'N/A',
   link: `<a target='_blank' href='${doc.url}'>${doc.docId} <i class='fa fa-external-link'></i></a>`,
@@ -547,7 +547,7 @@ export const useLiStore = defineStore('LiStore', {
           this.liEclipsePermitDocuments = { rows: data.rows.map((item) => permitDocumentRow({
             date: item.documentdate,
             permitNumber: item.permitnumber,
-            docType: ECLIPSE_DOCUMENT_TYPE_LABELS[item.documenttype] || item.documenttype,
+            docType: item.documenttype,
             status: item.permitstatus,
             pages: null,
             docId: item.permitnumber,
