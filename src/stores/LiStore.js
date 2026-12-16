@@ -51,14 +51,9 @@ const DOCUMENT_TYPE_LABELS = {
   Denial: 'Permit Denial',
 };
 
-// eCLIPSE permit numbers look like CP-2020-004403; legacy ones are bare digits
-const ECLIPSE_PERMIT_NUMBER = /^[A-Z]{2}-\d{4}-\d+$/;
-
-// Returns the Permit Number cell: eCLIPSE permits link to their L&I Property History page,
-// legacy permit numbers are plain text
+// Returns the Permit Number cell: a link to the permit's L&I Property History page
 const permitNumberCell = (permitNumber, address) => {
   if (!permitNumber || permitNumber === 'N/A') return 'N/A';
-  if (!ECLIPSE_PERMIT_NUMBER.test(permitNumber)) return permitNumber;
   return `<a target='_blank' href='https://li.phila.gov/Property-History/search/Permit-Detail?address="${encodeURIComponent(address)}"&Id=${permitNumber}'>${permitNumber} <i class='fa fa-external-link'></i></a>`;
 };
 
