@@ -550,10 +550,12 @@ export const useLiStore = defineStore('LiStore', {
           }, properties.street_address)) };
           this.loadingLiEclipsePermitDocuments = false;
         } else {
+          this.liEclipsePermitDocuments = { rows: [] };
           this.loadingLiEclipsePermitDocuments = false;
           if (import.meta.env.VITE_DEBUG == 'true') console.warn('eclipsePermitDocuments - await resolved but HTTP status was not successful')
         }
       } catch {
+        this.liEclipsePermitDocuments = { rows: [] };
         this.loadingLiEclipsePermitDocuments = false;
         if (import.meta.env.VITE_DEBUG == 'true') console.error('eclipsePermitDocuments - await never resolved, failed to fetch address data')
       }
@@ -600,10 +602,12 @@ export const useLiStore = defineStore('LiStore', {
           }, properties.street_address)) };
           this.loadingLiPermitDocs = false;
         } else {
+          this.liPermitDocs = { rows: [] };
           this.loadingLiPermitDocs = false;
           if (import.meta.env.VITE_DEBUG == 'true') console.warn('permitDocs - await resolved but HTTP status was not successful')
         }
       } catch {
+        this.liPermitDocs = { rows: [] };
         this.loadingLiPermitDocs = false;
         if (import.meta.env.VITE_DEBUG == 'true') console.error('permitDocs - await never resolved, failed to fetch address data')
       }
