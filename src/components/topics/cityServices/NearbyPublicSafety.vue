@@ -229,3 +229,17 @@ onMounted(() => {
     >See citywide fire stations <font-awesome-icon icon="fa-solid fa-external-link" /></a>
   </div>
 </template>
+
+<style>
+
+@media
+only screen and (max-width: 768px),
+(min-device-width: 768px) and (max-device-width: 1024px)  {
+
+  #nearbyFireStations {
+    td:nth-of-type(1):before { content: "Station"; }
+    td:nth-of-type(2):before { content: "Distance"; }
+  }
+}
+
+</style>
