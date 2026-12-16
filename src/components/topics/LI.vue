@@ -944,17 +944,19 @@ only screen and (max-width: 768px),
     td:nth-of-type(4):before { content: "Status"; }
   }
 
-  #zoning-permit-docs {
+  #permit-documents {
     /* margin-bottom: 2rem; */
 
-    td:nth-of-type(2) {
+    td {
       min-height: 60px;
     }
 
     td:nth-of-type(1):before { content: "Date"; }
-    td:nth-of-type(2):before { content: "Permit Number"; }
-    td:nth-of-type(3):before { content: "# Pages"; }
-    td:nth-of-type(4):before { content: "ID"; }
+    td:nth-of-type(2):before { content: "Document Type"; }
+    td:nth-of-type(3):before { content: "Permit Number"; }
+    td:nth-of-type(4):before { content: "Permit Status"; }
+    td:nth-of-type(5):before { content: "# Pages"; }
+    td:nth-of-type(6):before { content: "View document"; }
   }
 
   #business-licenses {
