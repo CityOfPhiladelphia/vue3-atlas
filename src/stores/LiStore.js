@@ -51,9 +51,12 @@ const DOCUMENT_TYPE_LABELS = {
   Denial: 'Permit Denial',
 };
 
-// Returns the Permit Number cell: a link to the permit's L&I Property History page
-const permitNumberCell = (permitNumber, address) => {
+// Returns the Permit Number cell: a link to the permit's L&I Property History page, or plain
+// text when the permit has no status - those permits aren't in the permits table, so
+// Property History has no page for them
+const permitNumberCell = (permitNumber, status, address) => {
   if (!permitNumber || permitNumber === 'N/A') return 'N/A';
+  if (!status) return permitNumber;
   return `<a target='_blank' href='https://li.phila.gov/Property-History/search/Permit-Detail?address="${encodeURIComponent(address)}"&Id=${permitNumber}'>${permitNumber} <i class='fa fa-external-link'></i></a>`;
 };
 
@@ -61,7 +64,7 @@ const permitNumberCell = (permitNumber, address) => {
 const permitDocumentRow = (doc, address) => ({
   sort_date: doc.date,
   doc_date: doc.date ? date(doc.date) : 'N/A',
-  permit_number: permitNumberCell(doc.permitNumber, address),
+  permit_number: permitNumberCell(doc.permitNumber, doc.status, address),
   doc_type: DOCUMENT_TYPE_LABELS[doc.docType] || doc.docType,
   permit_status: doc.status ? titleCase(doc.status) : 'N/A',
   pages: doc.pages || 'N/A',
