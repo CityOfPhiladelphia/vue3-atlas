@@ -674,6 +674,11 @@ const liAppealsTableData = computed(() => {
           </template>
         </vue-good-table>
       </div>
+      <a
+        class="table-link"
+        target="_blank"
+        href="https://www.phila.gov/documents/interpreting-historic-certificates-of-occupancy/"
+      >See guidance on understanding and interpreting permit documents <font-awesome-icon icon="fa-solid fa-external-link" /></a>
     </div>
 
     <!-- Li Inspections Table -->
