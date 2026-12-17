@@ -51,6 +51,9 @@ const DOCUMENT_TYPE_LABELS = {
   Denial: 'Permit Denial',
 };
 
+// eCLIPSE documents (permit_documents) have no page count; these types are always one page
+const ECLIPSE_ONE_PAGE_TYPES = ['Certificate of Occupancy', 'Variance'];
+
 // Returns the Permit Number cell: a link to the permit's L&I Property History page, or plain
 // text when the permit has no status - those permits aren't in the permits table, so
 // Property History has no page for them
@@ -547,7 +550,7 @@ export const useLiStore = defineStore('LiStore', {
             permitNumber: item.permitnumber,
             docType: item.documenttype,
             status: item.permitstatus,
-            pages: null,
+            pages: ECLIPSE_ONE_PAGE_TYPES.includes(item.documenttype) ? 1 : null,
             docId: item.permitnumber,
             url: item.documentlink,
           }, properties.street_address)) };
