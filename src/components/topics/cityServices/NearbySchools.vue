@@ -425,4 +425,15 @@ only screen and (max-width: 768px) {
   }
 } */
 
+@media
+only screen and (max-width: 768px),
+(min-device-width: 768px) and (max-device-width: 1024px)  {
+
+  #nearbySchools {
+    td:nth-of-type(1):before { content: "School Name"; }
+    td:nth-of-type(2):before { content: "Grades"; }
+    td:nth-of-type(3):before { content: "Distance"; }
+  }
+}
+
 </style>
