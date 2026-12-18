@@ -39,21 +39,6 @@ const nearbyFireStationsGeojson = computed(() => {
   return nearbyFireStations.value.map(item => point(item.geometry.coordinates, { id: item.id, type: 'nearbyFireStations' }));
 });
 
-// immediate: on a deep link the data can predate this component, and a change-only
-// watch never fires (same load-order race as NearbySchools.vue)
-watch(() => nearbyFireStationsGeojson.value, (newGeojson) => {
-  if (!newGeojson || !MapStore.currentAddressCoords || !MapStore.currentAddressCoords.length) return;
-  const currentAddress = point(MapStore.currentAddressCoords);
-  if (import.meta.env.VITE_DEBUG == 'true') console.log('watch nearbyFireStationsGeojson.value, newGeojson:', newGeojson, 'policeStation.value', policeStation.value, 'currentAddress:', currentAddress);
-  const map = MapStore.map;
-  const feat = featureCollection(newGeojson);
-  if (import.meta.env.VITE_DEBUG) console.log('watch nearbyFireStationsGeojson.value, feat:', feat);
-  setSourceData('cityServices', feat);
-  const feat2 = featureCollection([policeStation.value, currentAddress, ...newGeojson]);
-  const bounds = bbox(buffer(feat2, 2000, {units: 'feet'}));
-  if (map && map.fitBounds) map.fitBounds(bounds);
-}, { immediate: true });
-
 const nearbyFireStationsTableData = computed(() => {
   return {
     columns: [
@@ -103,6 +88,22 @@ watch(
   },
   { immediate: true }
 )
+
+// immediate: on a deep link the data can predate this component, and a change-only
+// watch never fires (same load-order race as NearbySchools.vue). It must come after
+// policeStation: an immediate watch runs during setup, before later consts exist
+watch(() => nearbyFireStationsGeojson.value, (newGeojson) => {
+  if (!newGeojson || !MapStore.currentAddressCoords || !MapStore.currentAddressCoords.length) return;
+  const currentAddress = point(MapStore.currentAddressCoords);
+  if (import.meta.env.VITE_DEBUG == 'true') console.log('watch nearbyFireStationsGeojson.value, newGeojson:', newGeojson, 'policeStation.value', policeStation.value, 'currentAddress:', currentAddress);
+  const map = MapStore.map;
+  const feat = featureCollection(newGeojson);
+  if (import.meta.env.VITE_DEBUG) console.log('watch nearbyFireStationsGeojson.value, feat:', feat);
+  setSourceData('cityServices', feat);
+  const feat2 = featureCollection([policeStation.value, currentAddress, ...newGeojson]);
+  const bounds = bbox(buffer(feat2, 2000, {units: 'feet'}));
+  if (map && map.fitBounds) map.fitBounds(bounds);
+}, { immediate: true });
 
 const policeVertTableData = computed(() => {
   return [
@@ -229,3 +230,17 @@ onMounted(() => {
     >See citywide fire stations <font-awesome-icon icon="fa-solid fa-external-link" /></a>
   </div>
 </template>
+
+<style>
+
+@media
+only screen and (max-width: 768px),
+(min-device-width: 768px) and (max-device-width: 1024px)  {
+
+  #nearbyFireStations {
+    td:nth-of-type(1):before { content: "Station"; }
+    td:nth-of-type(2):before { content: "Distance"; }
+  }
+}
+
+</style>
